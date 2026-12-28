@@ -1,5 +1,5 @@
 {
- "id": "./", "name": "Bài tủ Karaoke", "short_name": "Bài tủ", "lang": "vi",
+ "id": "/KARAOKE-DEMO/", "name": "Bài tủ Karaoke", "short_name": "Bài tủ", "lang": "vi",
  "start_url": "./", "scope": "./", "display": "standalone",
  "background_color": "#4a0d22", "theme_color": "#34071a",
  "icons": [
