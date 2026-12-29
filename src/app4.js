@@ -18,7 +18,7 @@ function listen(){let r;try{r=new SR}catch{return typeIt()}const me=ear={r};let 
  me.w=setTimeout(()=>{if(ear===me&&!got)r.onend()},12000);
  try{r.start();earUI(true)}catch{ear=null;typeIt()}}
 $('vs').hidden=TV||!(SR||IOS||AND);
-$('vs').onclick=()=>{if(rec||arming)return say('Đang thu âm. Dừng thu rồi hãy tìm bằng giọng nói.');
+$('vs').onclick=()=>{if(rec||arming||zr)return say('Đang thu âm. Dừng thu rồi hãy tìm bằng giọng nói.');
  if(ear){const r=ear.r;clearTimeout(ear.w);ear=null;earUI(false);if(!IOS)try{r.abort()}catch{}return}
  if(!SR||miss>1&&(IOS||AND))return typeIt();
  askMic('vok','Tìm bài bằng giọng nói',['Bấm micro, nói tên bài hoặc tên ca sĩ. App chỉ nhận phần chữ, không lưu tiếng nói.','Việc nghe ra chữ do trình duyệt làm. Tiếng nói có thể được gửi tới máy chủ của hãng làm trình duyệt, như Google hoặc Apple.','Nên nói lúc nhạc đang dừng để máy nghe rõ.'],listen)};
@@ -44,13 +44,13 @@ async function armRec(){if(rec||arming)return;arming=true;let s;
  lock();recUI()}
 function drop4(r){r.s.getTracks().forEach(t=>{t.onended=null;t.stop()});r.ctx?.close?.().catch(()=>{})}
 function stopRec(why=''){const r=rec;if(!r)return;rec=null;r.why=why;r.dur=Math.round((Date.now()-r.at)/1000);recUI();try{r.mr.state==='inactive'?keepRec(r):r.mr.stop()}catch{keepRec(r)}}
+/* lưu một bản thu; hết chỗ thì giữ tạm trong bộ nhớ để người dùng còn kịp gửi ra ngoài */
+async function store(m,b){m.size=b.size;let ok=true;try{const buf=await new Response(b).arrayBuffer();await tx(1,(M,B)=>{M.put(m);B.put(buf,m.id)})}catch{ok=false;mem.set(m.id,{m:{...m,lost:1},b,lost:1})}await loadTakes();if($('dth').open)drawTakes();return ok}
 async function keepRec(r){if(r.done)return;if(rec===r){rec=null;r.dur=Math.round((Date.now()-r.at)/1000);recUI()}r.done=1;const heard=r.ctx?.state==='running'&&r.dur>2?r.peak>.012:true;drop4(r);
  const type=(r.mr.mimeType||r.parts[0]?.type||'audio/mp4').split(';')[0],b=new Blob(r.parts,{type});if(b.size<200)return say('Chưa thu được tiếng nào. Thử lại, hoặc mở trang này bằng Safari hay Chrome.');
- const m={id:Date.now().toString(36)+rid(),vid:r.vid,who:name(r.p)||'',title:r.title||'Hát không nhạc',at:r.at,dur:r.dur,size:b.size,type};let ok=true;
- try{const buf=await new Response(b).arrayBuffer();await tx(1,(M,B)=>{M.put(m);B.put(buf,m.id)})}catch{ok=false;mem.set(m.id,{m:{...m,lost:1},b,lost:1})}
- await loadTakes();if($('dth').open)drawTakes();
+ const m={id:Date.now().toString(36)+rid(),vid:r.vid,who:name(r.p)||'',title:r.title||'Hát không nhạc',at:r.at,dur:r.dur,size:b.size,type};const ok=await store(m,b);
  say(!ok?'Máy hết chỗ nên chưa lưu được bản thu. Mở Bản thu và bấm Gửi hoặc lưu ngay, đóng app là mất.':!heard?'Đã lưu nhưng gần như không có tiếng. Kiểm tra micro rồi thu lại.':(r.why?r.why+' ':'')+'Đã lưu bản thu trên máy này')}
-function recUI(){const on=!!rec;document.body.classList.toggle('rec',on);$('rb').innerHTML=`<i></i><span>${on?'Dừng và lưu':'Thu âm'}</span>`;$('rt').hidden=!on;if(on){$('rs').textContent='0:00';$('rv').style.width='0'}}
+function recUI(){const on=!!rec;document.body.classList.toggle('rec',on);$('rb').innerHTML=`<i></i><span>${on?'Dừng thu':'Thu âm'}</span>`;$('rt').hidden=!on;if(on){$('rs').textContent='0:00';$('rv').style.width='0'}}
 setInterval(()=>{const r=rec;if(!r)return;const t=(Date.now()-r.at)/1000;$('rs').textContent=mmss(t)||'0:00';
  if(r.an){const u=new Uint8Array(r.an.fftSize);r.an.getByteTimeDomainData(u);let v=0;for(const x of u)v=Math.max(v,Math.abs(x-128)/128);r.peak=Math.max(r.peak,v);$('rv').style.width=Math.min(100,Math.round(Math.sqrt(v)*100))+'%'}
  if(t>6&&!r.parts.length)return stopRec();if(t>LONG)return stopRec('Đã đủ 20 phút.');
@@ -63,11 +63,12 @@ $('rb').onclick=()=>{if(rec)return stopRec();if(ear)return say('Đang nghe tên 
 let play4='';const au=$('au');function hush(){au.pause();if(au.src){URL.revokeObjectURL(au.src);au.removeAttribute('src')}play4='';$('dth').append(au);au.hidden=true}
 async function sound(m){const c=mem.get(m.id);if(c)return c.b;const buf=await tx(0,(M,B)=>B.get(m.id));if(!buf)throw 0;return new Blob([buf],{type:m.type})}
 const day=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`};
-const fileOf=(m,b)=>new File([b],`${[m.title,m.who].filter(Boolean).join(' - ')} ${day(m.at).slice(0,10).replace(/\//g,'-')}`.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110)+(/mp4/.test(m.type)?'.m4a':/ogg/.test(m.type)?'.ogg':'.webm'),{type:m.type});
-function drawTakes(){hush();$('tl').innerHTML=takes.map(m=>`<li data-id="${m.id}"><p><b>${esc(m.title)}</b><small>${esc([m.who,day(m.at),mmss(m.dur),mb(m.size),m.lost&&'CHƯA LƯU ĐƯỢC'].filter(Boolean).join(' · '))}</small></p><div><button data-r="play" class="go">Nghe</button><button data-r="out">Gửi hoặc lưu file</button><button data-r="del" class="del">Xoá</button></div></li>`).join('')||'<li class="nt">Chưa có bản thu nào. Chọn bài, bấm Thu âm rồi hát.</li>';$('ts').textContent=takes.length?`${takes.length} bản thu, ${mb(takes.reduce((a,m)=>a+m.size,0))} trên máy này.`:''}
+const fileOf=(m,b)=>new File([b],`${[m.title,m.who].filter(Boolean).join(' - ')} ${day(m.at).slice(0,10).replace(/\//g,'-')}`.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110)+(/mpeg/.test(m.type)?'.mp3':/wav/.test(m.type)?'.wav':/mp4/.test(m.type)?'.m4a':/ogg/.test(m.type)?'.ogg':'.webm'),{type:m.type});
+function drawTakes(){hush();$('tl').innerHTML=takes.map(m=>`<li data-id="${m.id}"><p><b>${esc(m.title)}</b><small>${esc([m.who,day(m.at),mmss(m.dur),mb(m.size),m.kind==='x'&&'Bản trộn phòng thu',m.lost&&'CHƯA LƯU ĐƯỢC'].filter(Boolean).join(' · '))}</small></p><div><button data-r="play" class="go">Nghe</button><button data-r="out">Gửi hoặc lưu file</button>${m.kind==='v'?'<button data-r="mix">Trộn với nhạc</button>':m.kind||!$('zo')||$('zo').hidden?'':'<button data-r="clr">Làm rõ tiếng</button>'}<button data-r="del" class="del">Xoá</button></div></li>`).join('')||'<li class="nt">Chưa có bản thu nào. Chọn bài, bấm Thu âm rồi hát.</li>';$('ts').textContent=takes.length?`${takes.length} bản thu, ${mb(takes.reduce((a,m)=>a+m.size,0))} trên máy này.`:''}
 $('rl').onclick=async()=>{await loadTakes();drawTakes();$('dth').showModal()};$('dth').addEventListener('close',hush);
 $('tl').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const li=b.closest('li'),m=takes.find(x=>x.id===li.dataset.id),k=b.dataset.r;if(!m)return;
  if(k==='del'){if(!b.dataset.y){b.dataset.y=1;b.textContent='Bấm lần nữa để xoá';setTimeout(()=>{if(b.isConnected){delete b.dataset.y;b.textContent='Xoá'}},4000);return}try{if(!m.lost)await tx(1,(M,B)=>{M.delete(m.id);B.delete(m.id)});mem.delete(m.id);await loadTakes();drawTakes();say('Đã xoá bản thu')}catch{say('Chưa xoá được. Thử lại.')}return}
+ if(k==='mix'){$('dth').close();return openZ(m)}if(k==='clr')return clearer(m,b);
  if(k==='play'){if(rec)return say('Đang thu âm. Dừng thu rồi hãy nghe lại.');if(play4===m.id)return au.paused?au.play().catch(()=>{}):au.pause()}
  let s;try{s=await sound(m)}catch{return say('Không mở được bản thu này')}
  if(k==='play'){hush();play4=m.id;au.src=URL.createObjectURL(s);li.append(au);au.hidden=false;return au.play().catch(()=>{})}
