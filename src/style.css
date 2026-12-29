@@ -1033,3 +1033,28 @@ dialog details{border-top:1px solid #dcb9b6;padding-top:10px}dialog summary{curs
 .gc{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #dcb9b6}.gc>div{flex:1}.gc p{font-size:18px;font-weight:700;color:#2c0715;line-height:1.3}.gc button{flex:none}
 .fs #toast{bottom:6px;padding:8px 18px}
 @media(max-width:899px){#beta{display:none}#who{gap:6px}#gi{padding:0 12px;font-size:15px}#gi svg{display:none}#list .sg1{align-items:start}#list .sub{margin-left:12px}dialog{padding:18px}.act{gap:8px}}
+
+/* tìm bằng giọng nói, thu âm */
+#find #vs { width: 54px; padding: 0; flex: none; }
+#vs.on { background: var(--go); color: var(--goi); animation: nghe 1.1s ease-in-out infinite; }
+@keyframes nghe { 50% { opacity: .55; } }
+#thu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#thu[hidden], #rt[hidden] { display: none; }
+#rb i { width: 12px; height: 12px; border-radius: 50%; background: #ff5a6e; flex: none; }
+.rec #rb { background: #ffdfe3; color: #8a0f2c; }
+.rec #rb i { border-radius: 2px; background: #c3143c; }
+#rt { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#rt div { flex: 1; height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+#rv { display: block; height: 100%; width: 0; background: var(--go); }
+.rec #mob [data-t=side]::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #ff5a6e; }
+#tl { list-style: none; margin: 8px 0 14px; padding: 0; }
+#tl li { padding: 12px 0; border-top: 1px solid #e7cdbd; }
+#tl p { margin: 0 0 8px; }
+#tl small { display: block; color: #7d4a5a; font-size: 14px; }
+#tl div { display: flex; flex-wrap: wrap; gap: 8px; }
+#tl .del { margin: 0 0 0 auto; padding: 0 6px; }
+#au { width: 100%; margin-top: 10px; }
+#mt { margin: 0 0 12px; padding-left: 20px; }
+#mt li { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { #vs.on { animation: none; } }
+@media (max-width: 899px) { #find { gap: 6px; } #find #vs { width: 48px; } }
